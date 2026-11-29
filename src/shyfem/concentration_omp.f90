@@ -851,6 +851,7 @@
 	integer :: l,ilevel,jlevel,jstage,lstart,i,ii,ie,n,ibase
 	double precision :: mflux,qflux,cconz
 	double precision :: loading,aux,cload
+	real :: c_l
 
 	double precision, parameter :: d_tiny = tiny(1.d+0)
 	double precision, parameter :: r_tiny = tiny(1.)
@@ -865,8 +866,8 @@
 ! ----------------------------------------------------------------
 
 ! ----------------------------------------------------------------
-!  handle boundary (flux) conditions and
-!  set up previous stage right hand side F^c_l = R_l+W_l+D_l
+!  handle boundary (flux) conditions with a simple explicit scheme
+!  and set up previous stage right hand side F^c_l = R_l+W_l+D_l
 ! ----------------------------------------------------------------
 
 	  bdry = is_dry_node(k)
@@ -883,7 +884,12 @@
 	    if( qflux .lt. 0. .and. is_boundary(k) ) cconz = cc(l,k)
 	    mflux = qflux * cconz
 
-            cn(l,k) = cn(l,k) + dt * mflux	!explicit treatment
+	    c_l = 0.
+	    do jstage=1,curr_stage
+	      c_l = c_l + coeff_erk(jstage)
+	    end do
+
+            cn(l,k) = cn(l,k) + dt*c_l * mflux	!explicit treatment
 
 	    loading = rload*load(l,k)
             if( loading == 0 ) then			!no loading
@@ -891,17 +897,17 @@
             else if ( loading < 0.d0 ) then		!excess deposition
 	      cload = 0.
 	      if( cn(l,k) > 0. ) then
-                cload = - dt * loading
+                cload = - dt*c_l * loading
                 cload = cn(l,k) * ( 1. - exp(-cload/cn(l,k)) )
 	      else if( cn(l,k) < 0. ) then
 	        cn(l,k) = 0.
 	      end if
               if( cload > cn(l,k) ) goto 98
-              loading = -cload / dt
+              loading = -cload / (dt*c_l)
               if( rload > 0. ) load(l,k) = loading / rload
-              cn(l,k) = cn(l,k) + dt*loading
+              cn(l,k) = cn(l,k) + dt*c_l*loading
             else					!erosion
-              cn(l,k) = cn(l,k) + dt*loading
+              cn(l,k) = cn(l,k) + dt*c_l*loading
             end if
 
 	    do jstage=1,curr_stage-1 !lrp:dbg-imex
