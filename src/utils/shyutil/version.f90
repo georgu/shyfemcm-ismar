@@ -402,6 +402,7 @@
 ! 12.06.2025	ggu	version 8.2.5   Sankt Antonius edition
 ! 26.11.2025	ggu	version 8.2.6   Ebbe edition
 ! 25.11.2026	ggu	version 8.2.7   Vangelis edition
+! 26.11.2026	ggu	version 8.2.8   Ferla edition
 !
 !*****************************************************************
 
@@ -423,7 +424,7 @@
 
         character*10, parameter :: version = '8.2.8'
         character*10, parameter :: commit  = '2026-11-26'
-        character*50, parameter :: lcommit = '8.2.8-develop-3'
+        character*50, parameter :: lcommit = '8.2.8-develop-4'
         character*17, parameter :: text    = 'SHYFEM VERSION = '
 
         character*40, parameter :: string = text//version//'  '//commit
