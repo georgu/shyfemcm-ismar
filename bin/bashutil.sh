@@ -18,6 +18,12 @@
 #set -euo pipefail
 
 #------------------------------------------------------------------------
+# the next line gets the directory from which this script is executed
+#------------------------------------------------------------------------
+
+shybin="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+
+#------------------------------------------------------------------------
 
 Test_Var()
 {
@@ -380,6 +386,7 @@ round()
 
 Test()
 {
+  echo "executing script from $shybin"
   Test_Loop
   Test_Array
   Test_Associative

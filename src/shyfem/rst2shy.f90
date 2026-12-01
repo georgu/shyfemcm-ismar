@@ -32,6 +32,7 @@
 ! 20.03.2020	ggu	adjusted for new routine calls
 ! 18.11.2020	ggu	bug fix for 3D simulations
 ! 30.11.2026	ggu	bug fix for concentrations
+! 01.12.2026	ggu	new bug fix for concentrations
 
 !******************************************************************
 
@@ -127,13 +128,16 @@
 	  call mod_ts_init(nkn,nlv)
 	  call ts_init_output(id_ts,atime,nlvr,name)
 	end if
+
+	ic = iconz_rst
+	if( ic <= 0 ) ic = 1		!not sure why this is needed
+	call addpar('iconz',float(ic))
+
 	if( bconz ) then
-	  ic = iconz_rst
-	  if( ic <= 0 ) ic = 1		!not sure why this is needed
 	  call mod_conz_init(ic,nkn,nlv)
 	  call conz_init_output(id_conz,atime,nlvr,ic,name)
-	  call addpar('iconz',float(ic))
 	end if
+
 	if( bhydro) then
 	  call mod_hydro_init(nkn,nel,nlv)
 	  call mod_geom_dynamic_init(nkn,nel)
