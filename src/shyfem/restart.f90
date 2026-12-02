@@ -134,6 +134,7 @@
 ! 29.05.2026	ggu	avoid compiler warning for ibarcl
 ! 01.10.2026	ggu	in rst_read_vertical() protect for no shympi
 ! 01.10.2026	ggu	nzadapt introduced
+! 02.12.2026	ggu	save all variables *_rst also while skipping restart
 !
 ! notes :
 !
@@ -166,6 +167,7 @@
 ! 16	adapted for mpi
 ! 17	write bfm restart
 ! 18	write zov, zeov, iwetv
+! 19    write nzadapt
 !
 !	integer, save :: id_hydro_rst = 1	!1		hydro
 !	integer, save :: id_depth_rst = 2	!10		depth
@@ -834,6 +836,7 @@
 	if( nvers .ge. 5 ) then
 	  id = id_barcl_rst
 	  read(iunit) ibarcl
+	  ibarcl_rst = ibarcl
 	  if( ibarcl .gt. 0 ) then
 	    call rst_add_flag(id,iflag)
 	    read(iunit) rval3d1(1:nlv*nkn)
@@ -853,6 +856,7 @@
 	if( nvers .ge. 15 ) then
 	  id = id_gotm_rst
 	  read(iunit) iturb
+	  iturb_rst = iturb
 	  if( iturb .eq. 1 ) then
 	    call rst_add_flag(id,iflag)
 	    call skip_restart_gotm(iunit)
@@ -862,6 +866,7 @@
 	if( nvers .ge. 6 ) then
 	  id = id_conz_rst
 	  read(iunit) iconz
+	  iconz_rst = iconz
 	  if( iconz .gt. 0 ) then
 	    call rst_add_flag(id,iflag)
 	    call skip_restart_conz(iunit,iconz)
@@ -871,6 +876,7 @@
 	if( nvers .ge. 7 ) then
 	  id = id_wvert_rst
 	  read(iunit) iwvert
+	  iwvert_rst = iwvert
 	  if( iwvert .gt. 0 ) then
 	    call rst_add_flag(id,iflag)
 	    read(iunit) rval3d1((nlv+1)*nkn)
@@ -889,6 +895,7 @@
 	if( nvers .ge. 8 ) then
 	  id = id_eco_rst
           read(iunit) ieco
+	  ieco_rst = ieco
           if( ieco .gt. 0 ) then
 	    call rst_add_flag(id,iflag)
 	    call skip_restart_eco(iunit)
@@ -898,6 +905,7 @@
 	if( nvers .ge. 12 ) then
 	  id = id_merc_rst
           read(iunit) imerc
+	  imerc_rst = imerc
           if( imerc .gt. 0 ) then
 	    call rst_add_flag(id,iflag)
 	    call skip_restart_mercury(iunit)
@@ -907,6 +915,7 @@
 	if( nvers .ge. 17 ) then
 	  id = id_bfm_rst
           read(iunit) ibfm
+	  ibfm_rst = ibfm
           if( ibfm .gt. 0 ) then
 	    call rst_add_flag(id,iflag)
 	    call skip_restart_bfm(iunit)

@@ -46,6 +46,7 @@
 ! 05.10.2025    ggu     new routines to compute difference of rst files
 ! 21.04.2026    ggu     deal with new variables written
 ! 01.10.2026    ggu     with bverbose write hlv() and nzadapt
+! 02.12.2026    ggu     option -silent introduced
 
 !******************************************************************
 
@@ -53,10 +54,11 @@
 	module mod_rstinf
 !==================================================================
 
-	logical, save :: bread = .false.
-	logical, save :: bcheckval = .false.
+	logical, save :: bsilent = .false.
 	logical, save :: bquiet = .false.
 	logical, save :: bverbose = .false.
+	logical, save :: bread = .false.
+	logical, save :: bcheckval = .false.
 	integer, save :: nerror = 0
 
 !==================================================================
@@ -159,8 +161,10 @@
 	  if( ierr .ne. 0 ) exit
 
 	  if( nread == 0 ) then
-            write(6,1000) trim(title1)
-            write(6,1010) nvers,nrec,nknr,nelr,nlvr,iflag
+	    if( .not. bsilent ) then
+              write(6,1000) trim(title1)
+              write(6,1010) nvers,nrec,nknr,nelr,nlvr,iflag
+	    end if
 	    if( bverbose ) then
 	      write(6,*) 'nzadapt = ',nzadapt_rst
 	      allocate(hlvr(nlvr))
@@ -168,14 +172,16 @@
 	      write(6,*) 'hlv: '
 	      write(6,'(5f12.2)') hlvr
 	    end if
-            write(6,*)
-            write(6,1001) trim(title2)
+	    if( .not. bquiet ) then
+              write(6,*)
+              write(6,1001) trim(title2)
+	    end if
 	    atime_anf = atime
 	  end if
 
 	  nread = nread + 1
 	  call dts_format_abs_time(atime,aline)
-	  write(6,1011) nread,atime,aline
+	  if( .not. bquiet ) write(6,1011) nread,atime,aline
 	  atime_end = atime
 
 	end do
@@ -187,18 +193,22 @@
 ! final message
 !-------------------------------------------------------------------
 
-        write(6,*)
-	write(6,*) 'Number of records read: ',nread
-	call dts_format_abs_time(atime_anf,aline)
-	write(6,*) 'Initial time in file:   ',atime_anf,aline
-	call dts_format_abs_time(atime_end,aline)
-	write(6,*) 'Final time in file:     ',atime_end,aline
-	write(6,*)
-        write(6,1000) trim(title1)
-        write(6,1010) nvers,nrec,nknr,nelr,nlvr,iflag
-        write(6,*)
+	if( .not. bsilent ) then
+          write(6,*)
+	  write(6,*) 'Number of records read: ',nread
+	  call dts_format_abs_time(atime_anf,aline)
+	  write(6,*) 'Initial time in file:   ',atime_anf,aline
+	  call dts_format_abs_time(atime_end,aline)
+	  write(6,*) 'Final time in file:     ',atime_end,aline
+	end if
+	if( .not. bquiet ) then
+	  write(6,*)
+          write(6,1000) trim(title1)
+          write(6,1010) nvers,nrec,nknr,nelr,nlvr,iflag
+          write(6,*)
+	end if
 
-	call write_flags(iflag)
+	if( .not. bquiet ) call write_flags(iflag)
 
 !-------------------------------------------------------------------
 ! end of routine
@@ -635,24 +645,30 @@
 
         implicit none
 
-        call shyfem_copyright('rstinf - info on restart file')
-
         call clo_init('rstinf','rstfile [rstfile2]','1.3')
 
         call clo_add_info('returns info on records of restart file')
 
-        call clo_add_option('checkval',.false.,'check NaNs in file')
+        call clo_add_option('silent',.false.,'be silent')
         call clo_add_option('quiet',.false.,'be quiet')
         call clo_add_option('verbose',.false.,'be verbose')
+        call clo_add_option('checkval',.false.,'check NaNs in file')
 
         call clo_add_com('if two files given checks for differences')
 
         call clo_parse_options
 
-        call clo_get_option('checkval',bcheckval)
+        call clo_get_option('silent',bsilent)
         call clo_get_option('quiet',bquiet)
         call clo_get_option('verbose',bverbose)
+        call clo_get_option('checkval',bcheckval)
+
+	if( bsilent ) bquiet = .true.
  
+	if( .not. bsilent ) then
+          call shyfem_copyright('rstinf - info on restart file')
+	end if
+
         end
 
 !******************************************************************

@@ -330,6 +330,16 @@ Delete_file()
   rm -f $1
 }
 
+Delete_files()
+{
+  [ $# -eq 0 ] && return 1
+  for f in $*
+  do
+    [ ! -f $f ] && continue
+    rm -f $f
+  done
+}
+
 Exists_file()
 {
   [ $# -eq 0 ] && return 1

@@ -44,11 +44,14 @@ CheckFile()
   local file=$1
   local what=$2
 
-  [ -z "$file" ] && echo "*** no file given" && exit 1
+  [ -z "$file" ] && die "*** no file given"
   if [ ! -f $file ]; then
-    echo "*** no such file: $file"
-    [ -n "$what" ] && echo "   (should become $what)"
-    exit 3
+    local text=$file
+    [ -n "$what" ] && text="$text (should be $what)"
+
+    die "*** no such file: $file"
+    #echo "*** no such file: $file"
+    #exit 3
   fi
 }
 
@@ -57,6 +60,8 @@ CheckFile()
 #------------------------------------------------
 
 #echo "running script rst2fem.sh from directory $shybin"
+
+. $shybin/bashutil.sh
 
 if [ $# -ne 3 ]; then
   Usage
@@ -82,10 +87,14 @@ fi
 # create shy files and split them into separate variables
 #------------------------------------------------
 
-$shybin/rst2shy $simulation.rst $basin.bas
+option="-quiet"
+$shybin/rst2shy $option $simulation.rst $basin.bas
+[ $? -ne 99 ] && die "error running rst2fem"
+ok "successful running of rst2shy"
 CheckFile $simulation.hydro.shy
 CheckFile $simulation.ts.shy
 
+Delete_files zeta.shy velx.shy vely.shy temp.shy salt.shy
 $shybin/shyelab -quiet -split $simulation.hydro.shy
 CheckFile zeta.shy
 CheckFile velx.shy
@@ -144,6 +153,7 @@ mv out.fem $what.fem
 
 echo "files zeta.fem, temp.fem, salt.fem, velocity.fem have been created"
 echo "  these files can be used as initial conditions for a new simulation"
+ok "Successful completion of rst2fem"
 
 #------------------------------------------------
 # end of routine

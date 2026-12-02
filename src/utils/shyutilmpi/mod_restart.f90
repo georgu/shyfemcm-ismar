@@ -36,6 +36,7 @@
 ! 20.03.2026    ggu     new version 18
 ! 01.10.2026    ggu     new routine get_hlv_restart()
 ! 01.10.2026    ggu     new parameter nzadapt (new version 19)
+! 02.12.2026    ggu     new routine get_iconz_restart()
 !
 ! notes :
 !
@@ -224,6 +225,24 @@
 
 !--------------------------------
 
+	subroutine get_iconz_restart(iconz)
+
+	use shympi
+
+	integer iconz
+
+	iconz = iconz_rst
+
+	end
+
+!--------------------------------
+!--------------------------------
+!--------------------------------
+! writing values
+!--------------------------------
+!--------------------------------
+!--------------------------------
+
 	subroutine restart_write_value_scalar_i(iu,ival)
 
 	integer iu
@@ -376,6 +395,12 @@
 
 	end subroutine
 
+!--------------------------------
+!--------------------------------
+!--------------------------------
+! reading values
+!--------------------------------
+!--------------------------------
 !--------------------------------
 
 	subroutine restart_read_value_2d_i(iu,belem,array)

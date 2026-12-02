@@ -55,6 +55,7 @@
 ! 25.11.2024	ggu	check length of string, use nlen to set max string len
 ! 18.03.2025	ggu	more documentation
 ! 19.04.2026	ggu	introduced iemax
+! 02.12.2026	ggu	clo_exist_file() now tests real existance
 !
 ! notes :
 !
@@ -832,8 +833,10 @@
 
 	character*80 file
 
+	clo_exist_file = .false.
 	call clo_get_file(i,file)
-	clo_exist_file = (file /= ' ' )
+	if( file == ' ' ) return
+	inquire(file=file,exist=clo_exist_file)
 
 	end function clo_exist_file
 

@@ -33,6 +33,22 @@
 ! 18.11.2020	ggu	bug fix for 3D simulations
 ! 30.11.2026	ggu	bug fix for concentrations
 ! 01.12.2026	ggu	new bug fix for concentrations
+! 02.12.2026	ggu	command line options introduced
+
+!******************************************************************
+
+	module mod_rst2shy
+
+	implicit none
+
+	logical, save :: bsilent = .false.
+	logical, save :: bquiet = .false.
+	logical, save :: bverbose = .false.
+
+	character*80, save :: rstfile = ' '
+	character*80, save :: basfile = ' '
+
+	end module mod_rst2shy
 
 !******************************************************************
 
@@ -46,19 +62,19 @@
 	use mod_hydro
 	use mod_geom_dynamic
 	use mod_restart
+	use mod_rst2shy
 
 	implicit none
 
 	logical bhydro,bts,bconz
 	integer iunit,it,nvers,nrec,nknr,nelr,nlvr,iflag,ierr
-	integer ic
+	integer ic,ic_rst
 	integer nread
 	integer id_ts,id_conz,id_hydro
 	double precision atime,dtime
 	double precision atime_anf
 	double precision atime_end
 	character*20 aline
-	character*80 rstfile,basfile
 	character*80 title1
 	character*80 title2
 	character*80 ext,name
@@ -81,7 +97,7 @@
 	nread = 0
 	iunit = 1
 
-        call rst_init(rstfile,basfile)
+        call rst2shy_init
 
 	call basin_read(basfile)
 	call shympi_init(.false.)               !call after basin has been read
@@ -101,12 +117,17 @@
 	bhydro = has_flag(iflag,1)
 	bts = has_flag(iflag,100)
 	bconz = has_flag(iflag,1000)
-	write(6,*) 'bhydro,bts,bconz: ',bhydro,bts,bconz
 
+	if( bverbose ) write(6,*) 'bhydro,bts,bconz: ',bhydro,bts,bconz
+
+	if( .not. bsilent ) then
 	write(6,1000) trim(title1)
 	write(6,1010) nvers,nrec,nknr,nelr,nlvr,iflag
-	write(6,*)
-	write(6,1001) trim(title2)
+	end if
+	if( .not. bquiet ) then
+	  write(6,*)
+	  write(6,1001) trim(title2)
+	end if
 	atime_anf = atime
 
 !-------------------------------------------------------------------
@@ -129,8 +150,9 @@
 	  call ts_init_output(id_ts,atime,nlvr,name)
 	end if
 
-	ic = iconz_rst
-	if( ic <= 0 ) ic = 1		!not sure why this is needed
+	call get_iconz_restart(ic_rst)
+	ic = ic_rst
+	if( ic <= 0 ) bconz = .false.	!not sure why this is needed
 	call addpar('iconz',float(ic))
 
 	if( bconz ) then
@@ -155,7 +177,7 @@
 	  if( ierr .ne. 0 ) exit
 	  nread = nread + 1
 	  call dts_format_abs_time(atime,aline)
-	  write(6,1011) nread,atime,aline
+	  if( .not. bquiet ) write(6,1011) nread,atime,aline
 	  atime_end = atime
 	  dtime = atime - atime_anf
 
@@ -170,23 +192,28 @@
 ! final message
 !-------------------------------------------------------------------
 
-	write(6,*)
-	write(6,*) 'Number of records read: ',nread
-	call dts_format_abs_time(atime_anf,aline)
-	write(6,*) 'Initial time in file:   ',atime_anf,aline
-	call dts_format_abs_time(atime_end,aline)
-	write(6,*) 'Final time in file:     ',atime_end,aline
-	write(6,*)
-	write(6,1000) trim(title1)
-	write(6,1010) nvers,nrec,nknr,nelr,nlvr,iflag
-	write(6,*)
+	if( .not. bsilent ) then
+	  write(6,*)
+	  write(6,*) 'Number of records read: ',nread
+	  call dts_format_abs_time(atime_anf,aline)
+	  write(6,*) 'Initial time in file:   ',atime_anf,aline
+	  call dts_format_abs_time(atime_end,aline)
+	  write(6,*) 'Final time in file:     ',atime_end,aline
+	end if
+	if( .not. bquiet ) then
+	  write(6,*)
+	  write(6,1000) trim(title1)
+	  write(6,1010) nvers,nrec,nknr,nelr,nlvr,iflag
+	  write(6,*)
+	end if
 
-	call write_flags(iflag)
+	if( .not. bquiet ) call write_flags(iflag)
 
 !-------------------------------------------------------------------
 ! end of routine
 !-------------------------------------------------------------------
 
+	call exit(99)
 	stop
  1000	format(a)
  1001	format(a)
@@ -239,40 +266,22 @@
 
 !******************************************************************
 
-        subroutine rst_init(rstfile,basfile)
+        subroutine rst2shy_read_files
 
         use clo
         use basin
 	!use mod_restart
+	use mod_rst2shy
 
         implicit none
 
-        character*(*) rstfile,basfile
-
-	integer i,ifiles
+	integer i
 	character*80 ext,file
 	logical rst_is_rst_file
 
-        call shyfem_copyright('rst2shy - transforms rst file to shy')
-
-        call clo_init('rst2shy','rstfile basfile','1.0')
-
-        call clo_add_info('transfroms rst to shy files')
-
-        call clo_parse_options
-
-	ifiles = clo_number_of_files()
-	if( ifiles /= 2 ) then
-	  write(6,*) 'need two files, one rst and one bas file'
-	  stop 'error stop rst_init: missing files'
-	end if
-        call clo_check_files(2)
-
-	rstfile = ' '
-	basfile = ' '
-
 	do i=1,2
           call clo_get_file(i,file)
+	  if( bverbose ) write(6,*) 'handling file ',trim(file)
 	  call check_extension(file,ext)
 	  if( ext == 'bas' ) then
 	    basfile = file
@@ -300,6 +309,11 @@
 	if( rstfile == ' ' ) then
 	  write(6,*) 'no rst file read...'
 	  goto 99
+	end if
+
+	if( bverbose ) then
+	  write(6,*) 'rst file: ',trim(rstfile)
+	  write(6,*) 'bas file: ',trim(basfile)
 	end if
 
 	return
@@ -487,6 +501,87 @@
 
 	call shy_write_hydro_records(id,dtime,nlvdi &
      &			,znv,zenv,utlnv,vtlnv)
+
+	end
+
+!******************************************************************
+
+	subroutine check_iconz(text)
+
+! debug routine for iconz
+
+	use mod_conz
+	use mod_restart
+
+	implicit none
+
+	character*(*) text
+	integer, save :: ic = 0
+
+	return
+	if( mod_conz_is_initialized() ) then
+	  ic = mod_conz_get_iconz()
+	  write(6,*) 'mod_conz initialized: ',trim(text),ic,iconz_rst
+	else
+	  write(6,*) 'mod_conz not initialized: ',trim(text),ic,iconz_rst
+	end if
+
+	end
+
+!******************************************************************
+
+	subroutine rst2shy_init
+
+        use clo
+	use mod_rst2shy
+
+        implicit none
+
+	logical berror
+	integer i,ifiles
+	character*80 file
+
+        call clo_init('rst2shy','rstfile basfile','1.1')
+
+        call clo_add_info('transfroms rst to shy files')
+
+        call clo_add_option('silent',.false.,'be silent')
+        call clo_add_option('quiet',.false.,'be quiet')
+        call clo_add_option('verbose',.false.,'be verbose')
+
+        call clo_parse_options
+
+        call clo_get_option('silent',bsilent)
+        call clo_get_option('quiet',bquiet)
+        call clo_get_option('verbose',bverbose)
+
+	if( bsilent ) bquiet = .true.
+
+	if( .not. bsilent ) then
+          call shyfem_copyright('rst2shy - transforms rst file to shy')
+	end if
+
+	ifiles = clo_number_of_files()
+	if( ifiles /= 2 ) then
+	  write(6,*) '*** need two files, one rst and one bas file'
+	  stop 'error stop rst_init: missing files'
+	end if
+        call clo_check_files(2)
+
+	berror = .false.
+	do i=1,ifiles
+	  if( .not. clo_exist_file(i) ) then
+	    call clo_get_file(i,file)
+	    write(6,*) '*** no such file: ',trim(file)
+	    berror = .true.
+	  end if
+	end do
+
+	if( berror ) then
+	  stop 'error stop rst2shy_init: some files not existing'
+	end if
+
+	call rst2shy_read_files
 
 	end
 
