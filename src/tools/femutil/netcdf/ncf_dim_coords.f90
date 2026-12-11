@@ -1037,7 +1037,7 @@
      &			,'DOWNWARD SHORT WAVE FLUX AT GROUND SURFACE')
 	call ncnames_add_var('srad' &
      &			,'surface_downwelling_shortwave_flux_in_air')
-       call ncnames_add_var('srad'                                     &
+        call ncnames_add_var('srad'                                     &
      &                  ,'surface_solar_radiation_downwards')
         call ncnames_add_var('srad'                                     &
      &                  ,'surface_net_downward_shortwave_flux')

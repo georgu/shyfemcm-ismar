@@ -79,6 +79,8 @@ OBJ  = \
 	spline.o \
 	progress.o \
 	regintp.o \
+	date.o \
+	lintp.o \
 
 OBSOLETE = \
 	expand.o \

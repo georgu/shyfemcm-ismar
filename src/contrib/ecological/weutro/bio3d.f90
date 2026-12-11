@@ -97,6 +97,7 @@
 ! 12.07.2019	ggu	2d output done with shy_write_scalar_record2d()
 ! 22.03.2022	ggu	upgraded to da_out and new cmed
 ! 27.01.2026	ggu	documentation on weutro state variables
+! 02.12.2026	ggu	introduced new call to handle_weutro_param_init()
 !
 ! notes :
 !
@@ -246,7 +247,7 @@
         real tstot(nstate)              !for mass test
         real tsstot(nsstate)
 
-	integer icall,iunit
+	integer iunit
 	integer j
 	integer it	!time in seconds
 	real dt		!time step in seconds
@@ -287,7 +288,8 @@
 	real rkpar,difmol
 	save rkpar,difmol
 
-        save icall
+	logical, save :: bw = .true.
+        integer, save :: icall = 0
 
 !------------------------------------------------------------------
 !	initial and boundary conditions  [mg/l]			??
@@ -320,8 +322,6 @@
 !        data ebound / 1.6E-3, 1.0E-4, 1.8E-3, 3.5E-3, 2.7E-3 /
 !        data elinit / 0.,     0.,     0.,     0.,     0.     /
 
-!------------------------------------------------------------------
-	data icall /0/
 !------------------------------------------------------------------
 
 	bresi  = .false.	!computes residence times with custom_restime
@@ -436,7 +436,7 @@
 !         --------------------------------------------------
 
 	  call getfnm('eutropa',param_file)	!parameter file
-	  call handle_param_init(param_file)
+	  call handle_weutro_param_init(param_file,bw)
 	  call eutroini
 
 !         --------------------------------------------------

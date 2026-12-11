@@ -39,6 +39,14 @@ Usage()
   exit 1
 }
 
+Error()
+{
+  local text=$1
+
+  echo "${red}$text${normal}"
+  Usage
+}
+
 CheckFile()
 {
   local file=$1
@@ -48,7 +56,7 @@ CheckFile()
   if [ ! -f $file ]; then
     local text=$file
     [ -n "$what" ] && text="$text (should be $what)"
-
+    echo "${red}$text${normal}"
     die "*** no such file: $file"
     #echo "*** no such file: $file"
     #exit 3
@@ -62,25 +70,22 @@ CheckFile()
 #echo "running script rst2fem.sh from directory $shybin"
 
 . $shybin/bashutil.sh
+. $shybin/colors.sh
 
 if [ $# -ne 3 ]; then
   Usage
 fi
 if [ ! -f $simulation.rst ]; then
-  echo "*** cannot find simulation file $simulation.rst"
-  Usage
+  Error "*** cannot find simulation file $simulation.rst"
 fi
 if [ ! -f $basin.bas ]; then
-  echo "*** cannot find basin file $basin.bas"
-  Usage
+  Error "*** cannot find basin file $basin.bas"
 fi
 if [ ! -f $basin.grd ]; then
-  echo "*** cannot find grid file $basin.grd"
-  Usage
+  Error "*** cannot find grid file $basin.grd"
 fi
 if [ -z "$dxy" ]; then
-  echo "*** no grid spacing for regular grid given"
-  Usage
+  Error "*** no grid spacing for regular grid given"
 fi
 
 #------------------------------------------------

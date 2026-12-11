@@ -11,7 +11,7 @@ this directory contains utilities used by the model and tools
 
 contents:
 
-generic		generic routines that self-sufficient
+generic		generic routines that are self-sufficient
 modules		modules definitions for shyfem not depending on other routines
 shyutil		routines providing basic functionality for shyfem (basin,levels)
 shympi		routines dealing with MPI implementation

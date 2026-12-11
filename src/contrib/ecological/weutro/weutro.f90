@@ -1,6 +1,7 @@
 
 !--------------------------------------------------------------------------
 !
+!    Copyright (C) 1990  WASP4
 !    Copyright (C) 2000,2002-2004,2006,2010,2012,2015-2016  Georg Umgiesser
 !    Copyright (C) 2018-2019  Georg Umgiesser
 !    Copyright (C) 2002-2004,2013-2014,2016  Donata Melaku Canu
@@ -24,6 +25,14 @@
 !    If not, see <http://www.gnu.org/licenses/>.
 !
 !    Contributions to this file can be found below in the revision log.
+!
+!    Parts of this file have been adapted from WASP4 (rev. February 1990).
+!    Original documentation can be found here:
+!
+!    Ambrose, R.B., Jr., Wool, T.A., Connolly, J.P, Schanz, R.W. 1988.
+!    WASP4, A Hydrodynamic and Water Quality Model - Model Theory, 
+!    User's Manual, and Programmer's Guide. EPA/600/3-87-039.
+!    Technical Report. U.S. Environmental Protection Agency, Athens, GA.
 !
 !--------------------------------------------------------------------------
 
@@ -66,6 +75,7 @@
 ! 25.09.2026	ggu	new routine wdiag(), new vars idnode and idlayer
 ! 29.09.2026	ggu	module introduced (not yet used)
 ! 09.10.2026	ggu	wdiag finished
+! 27.10.2026	ggu	use bw to decide what to write
 !
 ! notes :
 !
@@ -170,7 +180,7 @@
 !********************************************************************
 !********************************************************************
 
-	subroutine handle_param_init(param_file)
+	subroutine handle_weutro_param_init(param_file,bw)
 
 ! reads in parameter file
 !
@@ -179,22 +189,25 @@
 	implicit none
 
 	character*(*) param_file
+	logical bw
 
 	character*80, save :: wparam_out = 'weutro_out.txt'
 
 	logical bexist
 	integer iu
 
-	write(6,*) 'initializing parameters for weutro'
+	if( bw ) write(6,*) 'initializing parameters for weutro'
 
 	call param_init		!read hard coded paramer list
 
 	if( param_file == ' ' ) then
-	  write(6,*) 'initializing weutro with standard parameters'
+	  if( bw ) write(6,*) 'initializing weutro with standard parameters'
 	else
 	  inquire(file=param_file,exist=bexist)
 	  if( bexist ) then
-	    write(6,*) 'reading weutro parameter file: ',trim(param_file)
+	    if( bw ) then
+	      write(6,*) 'reading weutro parameter file: ',trim(param_file)
+	    end if
 	    call read_weutro_param(param_file)
 	  else
 	    write(6,*) 'file not existing: ',trim(param_file)
@@ -202,7 +215,8 @@
 	  end if
 	end if
 
-	write(6,*) 'writing weutro parameters: ',trim(wparam_out)
+	if( bw ) write(6,*) 'writing weutro parameters: ',trim(wparam_out)
+
 	iu = 1
 	open(iu,file=wparam_out,status='unknown',form='formatted')
 	call write_weutro_param(iu)
@@ -449,13 +463,14 @@
         real c(nstate)          !state variable [mg/L] == [g/m**3]
         real loads(nstate)      !loading for c [g/(m**3 day)]
 
+	logical, save :: blimit = .true.
         real cold(nstate)       !old state variable (for diagnostic purpose)
         real cds(nstate)        !source term (right hand side) [g/day]
-
 
         call source(id,t,vel,uws,stp,sal,vol,depth,qss,c,cds)
         call load0d(cds,loads,vol)
         call euler(nstate,dt,vol,c,cold,cds)
+	if( blimit ) where( c <= 0. ) c = 1.e-5
         call eutro_check(id,nstate,t,dt,vel,stp,sal,qss,vol,depth &
      &          ,c,cold,cds,loads)
 
@@ -2624,6 +2639,7 @@
 
 	if( icall == 0 ) then
 	  call writevars_init(5,(/11652,11066,9735,11547,8717/))
+	  !call writevars_init(5,(/1,3,5,7,9/))		!example for box model
 	  icall = 1
 	end if
 

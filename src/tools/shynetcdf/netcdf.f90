@@ -96,6 +96,9 @@
 ! http://cf-pcmdi.llnl.gov/documents/cf-conventions/1.1/cf-conventions.html
 ! in appendic D.6 - D.9
 !
+! for time series standard:
+! https://publicwiki.deltares.nl/spaces/NETCDF/pages/41156621/Time+series
+!
 ! information on f77 interface description:
 ! http://www.unidata.ucar.edu/software/netcdf/docs/netcdf-f77/
 !
