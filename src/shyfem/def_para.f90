@@ -1358,6 +1358,8 @@
 
 !c------------------------------------------------------------------------
 
+        call addpar('ivvel',0.)         !write vertical velocity
+
 	call addpar('ihydro',1.)	!compute hydrodynamics (for debug)
 
 !c------------------------------------------------------------------------

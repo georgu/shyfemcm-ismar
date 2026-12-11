@@ -282,6 +282,7 @@
 ! 28.04.2026    ggu     insert more timing calls
 ! 04.06.2026    ggu     insert code to avoid divide by 0 (eps7)
 ! 05.11.2026    ggu     new routine drywet_test_encryption() - not yet active
+! 11.12.2026    lrp     new routine real_velocity
 !
 !******************************************************************
 
@@ -1619,7 +1620,7 @@
 
 	subroutine hydro_vertical(dzeta)
 
-! computes vertical velocities
+! computes vertical velocities relative to interfaces
 !
 ! velocities are computed on S/T points (top and bottom of layer)
 ! bottom velocity of the whole column is assumed to be 0
@@ -1630,8 +1631,7 @@
 ! satisfy the continuity equation for every single time step
 !
 ! wlnv is computed horizontally at a node and vertically
-! it is at the center of the layer -> there are nlv velocities
-! computed
+! on the interfaces
 !
 ! b,c are 1/m, (phi is dimensionless)
 ! aj is m**2
@@ -1667,6 +1667,7 @@
 	integer ilevel,jlevel
         integer ibc,ibtyp
 	integer kext,kint
+	integer iu
 	real aj,wbot,wdiv,ff,atop,abot,wfold
 	real b,c
 	real am,az,azt,azpar,ampar
@@ -1682,6 +1683,7 @@
 	real volnode
 
 	kint = 0
+	debug = .false.
 
 ! 2d -> nothing to be done
 
@@ -1746,6 +1748,7 @@
 ! =>  w(l-1) = flux(l-1) / a_i(l-1)  =>  w(l-1) = flux(l-1) / a(l)
 
 	dzmax = 0.
+	iu = 670 + my_id
 
 	do k=1,nkn
 	  bdry = is_dry_node(k)
@@ -1754,9 +1757,9 @@
 	  wlnv(lmax,k) = 0.
 	  debug = k .eq. kint
 	  if( debug ) then
-	    write(670,*) '----------------------'
-	    write(670,*) va(lmin:lmax,k)
-	    write(670,*) vf(lmin:lmax,k)
+	    write(iu,*) '----------------------'
+	    write(iu,*) va(lmin:lmax,k)
+	    write(iu,*) vf(lmin:lmax,k)
 	  end if
 	  abot = 0.
 	  do l=lmax,lmin,-1
@@ -1772,10 +1775,10 @@
 	    wlnv(l-1,k) = wlnv(l,k) + wdiv - dvdt
 	    abot = atop
 	    if( debug ) then
-		write(670,*) k,l
-		write(670,*) wdiv,dvdt,voln,volo
-		write(670,*) wlnv(l,k),wlnv(l-1,k)
-		write(670,*) hdknv(l,k),hdkov(l,k)
+		write(iu,*) k,l
+		write(iu,*) wdiv,dvdt,voln,volo
+		write(iu,*) wlnv(l,k),wlnv(l-1,k)
+		write(iu,*) hdknv(l,k),hdkov(l,k)
 	    end if
 	  end do
 	  dz = dt * wlnv(lmin-1,k) / va(lmin,k)
@@ -1794,7 +1797,9 @@
 	    atop = va(l,k)
 	    if( atop .gt. 0. ) then
 	      wlnv(l-1,k) = wlnv(l-1,k) / atop
-	      if( debug ) write(670,*) k,l,atop,wlnv(l-1,k)
+	    else
+	      write(iu,*) 'error: ',k,l,atop,wlnv(l-1,k)
+	      !stop 'error stop hydro_vertical: atop == 0'
 	    end if
 	  end do
 	end do
@@ -1818,6 +1823,181 @@
           call shympi_exchange_3d0_node(wlnv)
 	  !call shympi_barrier
 	end if
+
+	end
+
+!*******************************************************************
+
+	subroutine real_vertical(wprv)
+
+! computes vertical fluid velocities
+!
+! velocities are computed on S/T points (top and bottom of layer)
+! wprv is the vertical velocity averaged on the layer (nlv values)
+!
+! vertical velocity is computed from the jump relationship of
+! Fernandez Nieto et al. (2014).
+! Differently from mass-exchange, the vertical velocity is
+! discontinuous at the interface. We compute the upper vertical
+! velocity with the following relationship:
+!
+! w^{-}_{l-1/2} = -G_{l+1/2} + dz_{l-1/2}/dt
+!                 + grad ( z_{l-1/2} ) u_{l-1}
+!
+! Note that in SHYFEM -G_{l+1/2} = wlnv(l).
+! For the air-sea interface (l=1) we use the velocity of the
+! first layer u_{l}.
+! Vertical velocity is needed only for post-processing, so
+! variables are evaluated at the time step midpoint with a
+! semi-implicit scheme, not with the Runge--Kutta scheme
+! used for the actual solution.
+
+	use mod_layer_thickness
+	use mod_hydro_vel
+	use mod_hydro
+	use evgeom
+	use levels
+	use basin
+	use shympi
+
+	implicit none
+
+! argument
+	real wprv(nlv,nkn)
+! local
+	logical debug
+	integer k,ie,ii,kk,l,lmax,lmin,ie_mpi
+	integer ilevel,jlevel
+	integer iu
+	real aj,wbot,atop,jump
+	real b,c
+	real dzdx,dzdy,ul,vl
+	real hlkov,hlknv,dt,dvdt
+	real hleov(3),hlenv(3)
+	real, allocatable :: wprv_aux(:,:)
+	real, allocatable :: va(:,:)
+	real, allocatable :: vj(:,:)
+
+! 2d -> nothing to be done
+
+	wprv = 0.
+	if( nlv_global == 1 ) return	!MPI_bug
+
+! initialize
+
+	debug = .false.
+
+	call get_timestep(dt)
+
+	allocate(va(nlvdi,nkn),vj(nlvdi,nkn))
+	allocate(wprv_aux(0:nlv,nkn))
+
+	va = 0.
+	vj = 0.
+	wprv_aux = wlnv
+
+!	------------------------------------------------------
+!	nodal grad(z_{l-1/2}) with an area average
+!	------------------------------------------------------
+
+	do ie_mpi=1,nel
+
+          ie = ip_sort_elem(ie_mpi)
+	  !if( isein(ie) ) then		!FIXME
+	  aj=4.*ev(10,ie)		!area of triangle / 3
+	  ilevel = ilhv(ie)
+	  jlevel = jlhv(ie)
+
+	  hleov = zeov(:,ie)
+	  hlenv = zenv(:,ie)
+	  do l=jlevel,ilevel
+
+	    dzdx = 0.
+	    dzdy = 0.
+	    do ii=1,3
+	      kk=nen3v(ii,ie)
+	      b = ev(ii+3,ie)
+	      c = ev(ii+6,ie)
+
+              dzdx = dzdx + b * 0.5 * (hlenv(ii)+hleov(ii))
+              dzdy = dzdy + c * 0.5 * (hlenv(ii)+hleov(ii))
+
+	      hleov(ii) = hleov(ii) - hdkov(l-1,kk) !interface depth (element)
+	      hlenv(ii) = hlenv(ii) - hdknv(l-1,kk)
+	    end do
+
+	    if( l .eq. jlevel ) then
+              ul = 0.5 * (ulnv(l,ie)+ulov(l,ie))
+              vl = 0.5 * (vlnv(l,ie)+vlov(l,ie))
+	    else
+              ul = 0.5 * (ulnv(l-1,ie)+ulov(l-1,ie))
+              vl = 0.5 * (vlnv(l-1,ie)+vlov(l-1,ie))
+	    end if
+
+	    jump = dzdx * ul + dzdy * vl
+
+	    do ii=1,3
+	      kk=nen3v(ii,ie)
+	      va(l,kk) = va(l,kk) + aj
+	      vj(l,kk) = vj(l,kk) + aj * jump
+	    end do
+	  end do
+	  !end if
+	end do
+
+        call shympi_exchange_3d_node(va)
+        call shympi_exchange_3d_node(vj)
+
+	if( shympi_partition_on_elements() ) then
+          !call shympi_comment('shympi_elem: exchange vf,va')
+          call shympi_exchange_and_sum_3d_nodes(va)
+          call shympi_exchange_and_sum_3d_nodes(vj)
+	end if
+
+!	------------------------------------------------------
+!	Finalize vertical velocity with interface velocity
+!	------------------------------------------------------
+
+	iu = 666+my_id
+	do k=1,nkn
+	  lmax = ilhkv(k)
+	  lmin = jlhkv(k)
+	  if( debug ) then
+	    write(iu,*) '----------------------'
+	    write(iu,*) va(lmin:lmax,k)
+	    write(iu,*) vj(lmin:lmax,k)
+	  end if
+	  hlkov = zov(k)
+	  hlknv = znv(k)
+	  do l=lmin,lmax
+	    atop = va(l,k)
+	    jump = vj(l,k)
+	    dvdt = (hlknv-hlkov)/dt
+	!write(iu,*) k,l,dt,dvdt,jump,atop,wprv_aux(l-1,k)
+	if( atop == 0. ) then
+	  write(6,*) 'atop: ',l,k,atop
+	  stop 'error stop'
+	end if
+	    wprv_aux(l-1,k) = wprv_aux(l-1,k) + dvdt + jump/atop
+	    hlkov = hlkov - hdkov(l,k)		!interface depth (nodal)
+	    hlknv = hlknv - hdknv(l,k)
+	    if( debug ) then
+	      write(iu,*) k,l
+	      write(iu,*) wprv_aux(l,k),wprv_aux(l-1,k)
+	      write(iu,*) hdknv(l,k),hdkov(l,k)
+	    end if
+	  end do
+	end do
+
+	deallocate(va,vj)
+
+        do l=1,nlv
+          wprv(l,:)=0.5*(wprv_aux(l,:)+wprv_aux(l-1,:))
+        end do
+
+        call shympi_exchange_3d_node(wprv)
+
+	deallocate(wprv_aux)
 
 	end
 

@@ -56,12 +56,13 @@
 ! 19.04.2018	ggu	changed VERS_7_5_45
 ! 11.05.2018	ggu	mpi version working also for zeta levels
 ! 16.02.2019	ggu	changed VERS_7_5_60
+! 11.12.2026	ggu	added output of vertical velocity
 !
 !********************************************************
 
 	subroutine wrousa
 
-! writes and administers ous file
+! writes and administers hydro file (writes also vertical velocity)
 
 	use mod_trace_point
 	use mod_depth
@@ -83,6 +84,7 @@
 	integer iround,ideffi
         integer wfout,wrout
 	integer nvar,ftype,id
+	real, allocatable :: wprv(:,:)
 	double precision dtime
 	character*80 file
 
@@ -92,11 +94,12 @@
 	logical has_output_d,next_output_d
 
 	integer idtout,itout
-	integer icall,nbout,nvers
+	integer ivvel
+	integer, save :: icall = 0
+	logical, save :: bwvel = .false.
 	double precision, save :: da_out(4)
+	double precision, save :: da_vert(4)
 	save idtout,itout
-	save icall,nvers,nbout
-	data icall,nvers,nbout /0,2,0/
 
 	bdebug = .true.
 	bdebug = .false.
@@ -107,13 +110,22 @@
 		call trace_point('init hydro_file in wrousa')
 		da_out = 0.
 		call init_output_d('itmout','idtout',da_out)
+		da_vert = 0.
+		call init_output_d('itmout','idtout',da_vert)
 
 		if( .not. has_output_d(da_out) ) icall = -1
 		if( icall .eq. -1 ) return
 
+		ivvel=nint(getpar('ivvel'))
+		bwvel = ( ivvel /= 0 )
+
 		if( has_output_d(da_out) ) then
 		  call shyfem_init_hydro_file('hydro',.false.,id)
 		  da_out(4) = id
+		end if
+		if( bwvel .and. has_output_d(da_vert) ) then
+		  call shyfem_init_scalar_file('wvert',1,.false.,id)
+		  da_vert(4) = id
 		end if
 	end if
 
@@ -127,23 +139,14 @@
      &					,utlnv,vtlnv)
 	  call trace_point('finished writing hydro_records in wrousa')
 	end if
+	if( bwvel .and. next_output_d(da_vert) ) then
+	  id = nint(da_vert(4))
+	  call get_act_dtime(dtime)
+	  allocate(wprv(nlv,nkn))
+	  call real_vertical(wprv)
+	  call shy_write_scalar_record(id,dtime,17,nlvdi,wprv)
+	end if
 
-	return
-   77   continue
-	write(6,*) 'Error opening OUS file :'
-	stop 'error stop : wrousa'
-   78   continue
-	write(6,*) 'Error writing first header of OUS file'
-	write(6,*) 'unit,err :',nbout,ierr
-	stop 'error stop : wrousa'
-   75   continue
-	write(6,*) 'Error writing second header of OUS file'
-	write(6,*) 'unit,err :',nbout,ierr
-	stop 'error stop : wrousa'
-   79   continue
-	write(6,*) 'Error writing data record of OUS file'
-	write(6,*) 'unit,err :',nbout,ierr
-	stop 'error stop : wrousa'
 	end
 
 !********************************************************
