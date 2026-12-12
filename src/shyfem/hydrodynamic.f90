@@ -283,6 +283,7 @@
 ! 04.06.2026    ggu     insert code to avoid divide by 0 (eps7)
 ! 05.11.2026    ggu     new routine drywet_test_encryption() - not yet active
 ! 11.12.2026    lrp     new routine real_velocity
+! 12.12.2026    ggu     debugging with batop - check need for exchange
 !
 !******************************************************************
 
@@ -1661,7 +1662,7 @@
 ! arguments
 	real dzeta(nkn)
 ! local
-	logical debug
+	logical debug,batop
 	logical bdry
 	integer k,ie,ii,kk,l,lmax,lmin,ie_mpi
 	integer ilevel,jlevel
@@ -1684,6 +1685,7 @@
 
 	kint = 0
 	debug = .false.
+	batop = .false.
 
 ! 2d -> nothing to be done
 
@@ -1798,8 +1800,7 @@
 	    if( atop .gt. 0. ) then
 	      wlnv(l-1,k) = wlnv(l-1,k) / atop
 	    else
-	      write(iu,*) 'error: ',k,l,atop,wlnv(l-1,k)
-	      !stop 'error stop hydro_vertical: atop == 0'
+	      if( batop ) write(iu,*) 'atop error: ',k,l,lmax,atop
 	    end if
 	  end do
 	end do
@@ -1865,7 +1866,7 @@
 ! argument
 	real wprv(nlv,nkn)
 ! local
-	logical debug
+	logical debug,batop
 	integer k,ie,ii,kk,l,lmax,lmin,ie_mpi
 	integer ilevel,jlevel
 	integer iu
@@ -1886,6 +1887,7 @@
 ! initialize
 
 	debug = .false.
+	batop = .false.
 
 	call get_timestep(dt)
 
@@ -1945,6 +1947,7 @@
 	  !end if
 	end do
 
+!	this should be revised - maybe no need for exchanging here (batop)
         call shympi_exchange_3d_node(va)
         call shympi_exchange_3d_node(vj)
 
@@ -1973,12 +1976,11 @@
 	    atop = va(l,k)
 	    jump = vj(l,k)
 	    dvdt = (hlknv-hlkov)/dt
-	!write(iu,*) k,l,dt,dvdt,jump,atop,wprv_aux(l-1,k)
-	if( atop == 0. ) then
-	  write(6,*) 'atop: ',l,k,atop
-	  stop 'error stop'
-	end if
-	    wprv_aux(l-1,k) = wprv_aux(l-1,k) + dvdt + jump/atop
+	    if( atop .gt. 0. ) then
+	      wprv_aux(l-1,k) = wprv_aux(l-1,k) + dvdt + jump/atop
+	    else
+	      if( batop ) write(iu,*) 'atop error: ',k,l,lmax,atop
+	    end if
 	    hlkov = hlkov - hdkov(l,k)		!interface depth (nodal)
 	    hlknv = hlknv - hdknv(l,k)
 	    if( debug ) then

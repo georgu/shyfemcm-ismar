@@ -479,6 +479,15 @@
 	call addpar('itmmet',-1.)
 	call addpar('imetout',0.)
 
+! |iwvel|		If different from 0 it indicates that the 
+!			vertical velocity is written to file. The file
+!			will be called |simul.wvert.shy| where |simul|
+!			indicates the name of the simulation. The output
+!			frequency will be |idtout|, the same as the
+!			writing of the |hydro| file. (Default 0)
+
+        call addpar('iwvel',0.)         !write vertical velocity
+
 !c------------------------------------------------------------------------
 
 ! DOCS	BASIN		Handling of grd files
@@ -1358,8 +1367,6 @@
 
 !c------------------------------------------------------------------------
 
-        call addpar('ivvel',0.)         !write vertical velocity
-
 	call addpar('ihydro',1.)	!compute hydrodynamics (for debug)
 
 !c------------------------------------------------------------------------
@@ -1993,7 +2000,7 @@
 	call addpar('inhadj',0.)        !choice for correction of U,V,eta
         call addpar('inhwrt',0.)        !output every inhwrt time steps
         call addpar('inhbnd',0.)        !exclude NH dynamics for boundaries
-        call addpar('iwvel',0.)         !write vertical velocity
+        !call addpar('iwvel',0.)         !write vertical velocity -> to $para
         call addpar('iqpnv',0.)         !write NH pressure !DWNH
         call addpar('nqdist',0.)        !distance for NH pressure terms
 

@@ -94,7 +94,7 @@
 	logical has_output_d,next_output_d
 
 	integer idtout,itout
-	integer ivvel
+	integer iwvel
 	integer, save :: icall = 0
 	logical, save :: bwvel = .false.
 	double precision, save :: da_out(4)
@@ -116,8 +116,8 @@
 		if( .not. has_output_d(da_out) ) icall = -1
 		if( icall .eq. -1 ) return
 
-		ivvel=nint(getpar('ivvel'))
-		bwvel = ( ivvel /= 0 )
+		iwvel=nint(getpar('iwvel'))
+		bwvel = ( iwvel /= 0 )
 
 		if( has_output_d(da_out) ) then
 		  call shyfem_init_hydro_file('hydro',.false.,id)
