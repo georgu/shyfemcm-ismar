@@ -29,12 +29,12 @@
 
 	program tvis
 
-c visualize moving vectors
+! visualize moving vectors
 
 	implicit none
 
 	integer nzdim,nydim
-c	parameter (nzdim=8,nydim=9)
+!	parameter (nzdim=8,nydim=9)
 	parameter (nzdim=8,nydim=25)
 
 	character*60 file
@@ -55,7 +55,7 @@ c	parameter (nzdim=8,nydim=9)
 
 	nrec=0
 
-c-------------------------------------------------------------
+!-------------------------------------------------------------
 
 	ymin=0.		!min/max for plot
 	ymax=10.
@@ -72,15 +72,15 @@ c-------------------------------------------------------------
 	fact=0.01
 	fact=0.1
 
-c-------------------------------------------------------------
+!-------------------------------------------------------------
 
-c getxwd returns size of window, that will be opened
-c setxwd sets size of window to open (only befor qopen is called)
-c (these units are in pixel, all subsequent units are real values)
+! getxwd returns size of window, that will be opened
+! setxwd sets size of window to open (only befor qopen is called)
+! (these units are in pixel, all subsequent units are real values)
 
 	call getxwd(ixmin,iymin,ixmax,iymax)
 	write(6,*) ixmin,iymin,ixmax,iymax
-c	call setxwd(ixmin,iymin,ixmax+100,ixmax+100)
+!	call setxwd(ixmin,iymin,ixmax+100,ixmax+100)
 
 	write(6,*) 'Enter slowing parameter [0...9] : '
 	read(5,'(i10)') ns
@@ -100,17 +100,17 @@ c	call setxwd(ixmin,iymin,ixmax+100,ixmax+100)
 	if(file.eq.' ') stop
 	open(66,err=98,file=file,form='formatted',status='old')
 
-c qopen opens the window - has to be called once at the beginning
+! qopen opens the window - has to be called once at the beginning
 
 	call qopen
 
-c qgetvp returns the dimension of the viewport (terminal) in viewport coord.
-c (units of viewport coordinates are approx. in cm)
+! qgetvp returns the dimension of the viewport (terminal) in viewport coord.
+! (units of viewport coordinates are approx. in cm)
 
 	call qgetvp(xvmin,yvmin,xvmax,yvmax)
 	write(6,*) xvmin,yvmin,xvmax,yvmax
 
-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 	do j=1,nzdim
 	  do i=1,nydim
@@ -127,19 +127,19 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
     2	continue
 
-c qworld sets new world (window) coordinates - note that the corners
-c ...of the viewport and window are coincident - if you want to avoid
-c ...distortion, choose the dimensions of the world window and the
-c ...viewport so that that the x/y is the same in both systems
+! qworld sets new world (window) coordinates - note that the corners
+! ...of the viewport and window are coincident - if you want to avoid
+! ...distortion, choose the dimensions of the world window and the
+! ...viewport so that that the x/y is the same in both systems
 
-c change color with qnewp [1-16]
+! change color with qnewp [1-16]
 
-c delete old line
+! delete old line
 
 	call qnewp(16)
 	call plvect(v1,w1,nydim,nzdim,fact)
 
-c plot axis
+! plot axis
 
 	call qnewp(1)
 	call qline(yax1,zax1,yax2,zax1)
@@ -147,7 +147,7 @@ c plot axis
 	call qline(yax2,zax2,yax1,zax2)
 	call qline(yax1,zax2,yax1,zax1)
 
-c plot new line
+! plot new line
 
 	call qnewp(2)
 	call plvect(v,w,nydim,nzdim,fact)
@@ -176,7 +176,7 @@ c plot new line
 
 	goto 2
 
-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
    99	continue
 
@@ -184,9 +184,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 	call qend
 
-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-c call qclose at the end of the session
+! call qclose at the end of the session
 
 	write(6,*) 'Press <CR> to exit ...'
 	call wait
@@ -199,7 +199,7 @@ c call qclose at the end of the session
 	stop 'error stop'
 	end
 
-c**************************************************************
+!**************************************************************
 
 	subroutine wait
 
@@ -218,11 +218,11 @@ c**************************************************************
 	return
 	end
 
-c**************************************************************
+!**************************************************************
 
 	subroutine rdvect(iunit,v,w,nydim,nzdim,it,ierr)
 
-c reads in data
+! reads in data
 
 	implicit none
 
@@ -259,11 +259,11 @@ c reads in data
 	return
 	end
 
-c*****************************************************
+!*****************************************************
 
 	subroutine plvect(v,w,nydim,nzdim,fact)
 
-c plots vector
+! plots vector
 
 	implicit none
 

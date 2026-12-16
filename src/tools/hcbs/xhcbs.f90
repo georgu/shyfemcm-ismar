@@ -39,34 +39,34 @@
 
 	real xx(4),yy(4)
 
-c tests HCBS graphic routines for fortran under X11
+! tests HCBS graphic routines for fortran under X11
 
-c getxwd returns size of window, that will be opened
-c setxwd sets size of window to open (only befor qopen is called)
-c (these units are in pixel, all subsequent units are real values)
+! getxwd returns size of window, that will be opened
+! setxwd sets size of window to open (only befor qopen is called)
+! (these units are in pixel, all subsequent units are real values)
 
 	call getxwd(ixmin,iymin,ixmax,iymax)
 	write(6,*) ixmin,iymin,ixmax,iymax
 	call setxwd(ixmin,iymin,ixmax+200,iymax+100)
 
-c qopen opens the window - has to be called once at the beginning
+! qopen opens the window - has to be called once at the beginning
 
 	call qopen
 
-c qgetvp returns the dimension of the viewport (terminal) in viewport coord.
-c (units of viewport coordinates are approx. in cm)
+! qgetvp returns the dimension of the viewport (terminal) in viewport coord.
+! (units of viewport coordinates are approx. in cm)
 
 	call qgetvp(xvmin,yvmin,xvmax,yvmax)
 	write(6,*) xvmin,yvmin,xvmax,yvmax
 
-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-c qstart - qend enclose one plot -- note that qend has to be called,
-c ...otherwise the plot will not be flushed
+! qstart - qend enclose one plot -- note that qend has to be called,
+! ...otherwise the plot will not be flushed
 
 	call qstart
 
-c use qline, qmove, qplot or qpoint to plot
+! use qline, qmove, qplot or qpoint to plot
 
 	call qline(2.,2.,7.,7.)
 	call qplot(7.,3.)
@@ -77,16 +77,16 @@ c use qline, qmove, qplot or qpoint to plot
 	call qend
 	call wait
 
-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 	call qstart
 
-c qworld sets new world (window) coordinates - note that the corners
-c ...of the viewport and window are coincident - if you want to avoid
-c ...distortion, choose the dimensions of the world window and the
-c ...viewport so that that the x/y is the same in both systems
+! qworld sets new world (window) coordinates - note that the corners
+! ...of the viewport and window are coincident - if you want to avoid
+! ...distortion, choose the dimensions of the world window and the
+! ...viewport so that that the x/y is the same in both systems
 
-c change color with qnewp [1-16]
+! change color with qnewp [1-16]
 
 	call qworld(100.,100.,400.,300.)
 	call qnewp(8)
@@ -96,12 +96,12 @@ c change color with qnewp [1-16]
 	call qend
 	call wait
 
-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 	call qstart
 
-c qviewp defines a window where clipping is enabled
-c clipping happens by default at the outer edge of the viewport
+! qviewp defines a window where clipping is enabled
+! clipping happens by default at the outer edge of the viewport
 
 	call qworld(100.,100.,300.,300.)
 	call qviewp(3.,3.,13.,13.)
@@ -122,14 +122,14 @@ c clipping happens by default at the outer edge of the viewport
 	call qend
 	call wait
 
-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-c this example shows how to fill an arbitrary shape (here triangle)
+! this example shows how to fill an arbitrary shape (here triangle)
 
 	call qstart
 
-c we compute x in order to not have distorsion
-c qviewp with all arguments 0. gives the whole window
+! we compute x in order to not have distorsion
+! qviewp with all arguments 0. gives the whole window
 
 	call qworld(0.,0.,100.*xvmax/yvmax,100.)
 	call qviewp(0.,0.,0.,0.)
@@ -143,8 +143,8 @@ c qviewp with all arguments 0. gives the whole window
 	xx(4)=90.
 	yy(4)=50.
 
-c qafill fills the shape defined by xx,yy with the actual foreground color
-c the first argument gives the number of points in xx,yy
+! qafill fills the shape defined by xx,yy with the actual foreground color
+! the first argument gives the number of points in xx,yy
 
 	call qnewp(4)
 	call qafill(4,xx,yy)
@@ -152,18 +152,18 @@ c the first argument gives the number of points in xx,yy
 	call qend
 	call wait
 
-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-c this example gives all available colors
-c qrfill fills a rectangle with the color passed
+! this example gives all available colors
+! qrfill fills a rectangle with the color passed
 
 	call qstart
 
 	call qworld(0.,0.,100.,100.)
 	call qviewp(0.,0.,yvmax,yvmax)
 	
-c xm is size ideal, dm is plotting size
-c in x,y the center of the ... are computed
+! xm is size ideal, dm is plotting size
+! in x,y the center of the ... are computed
 
 	xm=100./8.
 	dm=0.7*xm/2.
@@ -182,9 +182,9 @@ c in x,y the center of the ... are computed
 	call qend
 	call wait
 
-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-c call qclose at the end of the session
+! call qclose at the end of the session
 
 	call qclose
 

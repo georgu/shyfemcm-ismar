@@ -25,16 +25,16 @@
 
 !**************************************************************************
 
-c subroutine axis(xpage,ypage,ibcd,nchar,axlen,angle,firstv,deltav)
-c subroutine scale(array,axlen,npts,inc)
-c subroutine line(xarray,yarray,npts,inc,lintyp,inteq)
-c subroutine number(xpage,ypage,height,fpn,angle,ndec)
+! subroutine axis(xpage,ypage,ibcd,nchar,axlen,angle,firstv,deltav)
+! subroutine scale(array,axlen,npts,inc)
+! subroutine line(xarray,yarray,npts,inc,lintyp,inteq)
+! subroutine number(xpage,ypage,height,fpn,angle,ndec)
 
-c
-c revision log :
-c
-c 30.11.2001	ggu	CW -> avoid compiler warning
-c 03.04.2009	ggu	CW -> avoid compiler warning
+!
+! revision log :
+!
+! 30.11.2001	ggu	CW -> avoid compiler warning
+! 03.04.2009	ggu	CW -> avoid compiler warning
 
 !**************************************************************************
 
@@ -50,10 +50,10 @@ c 03.04.2009	ggu	CW -> avoid compiler warning
       do k=1,10
         symb(k:k)=' '
       end do
-c
+!
       kn=nchar
       a=1.0
-c set constants for annotation on cw or ccw side of axis
+! set constants for annotation on cw or ccw side of axis
       if (kn) 1,2,2
 1     a=-a
       kn=-kn
@@ -201,10 +201,10 @@ c set constants for annotation on cw or ccw side of axis
       firsty = yarray(lmin)
       deltay = yarray(ldx)
       call where (xn,yn,df)
-      df=amax1(abs((xarray( 1)-firstx)/deltax-xn),
-     1         abs((yarray( 1)-firsty)/deltay-yn) )
-      dl=amax1(abs((xarray(nl)-firstx)/deltax-xn),
-     1         abs((yarray(nl)-firsty)/deltay-yn) )
+      df=amax1(abs((xarray( 1)-firstx)/deltax-xn),                      &
+     &         abs((yarray( 1)-firsty)/deltay-yn) )
+      dl=amax1(abs((xarray(nl)-firstx)/deltax-xn),                      &
+     &         abs((yarray(nl)-firsty)/deltay-yn) )
 
       ipen = 3
       icode = -1
@@ -322,7 +322,7 @@ c set constants for annotation on cw or ccw side of axis
         end if
       end if
 
-c     nchar=ii+1000
+!     nchar=ii+1000
       nchar=ii
 
       !call symbol (xpage,ypage,height,num,angle,nchar)

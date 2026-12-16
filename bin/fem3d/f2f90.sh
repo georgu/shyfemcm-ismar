@@ -1,5 +1,8 @@
 #!/bin/sh
 #
+# converts .f files to .f90 files
+# with -gitmv renames the files with git
+#
 #---------------------------------------------
 
 gitmv="NO"

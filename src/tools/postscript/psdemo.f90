@@ -40,41 +40,41 @@
 	real xx(4),yy(4)
 	real xr(4),yr(4)
 
-c data for filling routine
+! data for filling routine
 
 	data xx /50.,50.,60.,90./	!strange quadrilateral
 	data yy /50.,90.,60.,50./
 	data xr /70.,50.,30.,50./	!rhombus
 	data yr /50.,70.,50.,30./
 
-c tests HCBS graphic routines for fortran under X11
+! tests HCBS graphic routines for fortran under X11
 
-c getxwd returns size of window, that will be opened
-c setxwd sets size of window to open (only befor qopen is called)
-c (these units are in pixel, all subsequent units are real values)
+! getxwd returns size of window, that will be opened
+! setxwd sets size of window to open (only befor qopen is called)
+! (these units are in pixel, all subsequent units are real values)
 
-c qopen opens the window - has to be called once at the beginning
+! qopen opens the window - has to be called once at the beginning
 
 	!call qopen
 	call qopenfile('demo.ps')
 
-c qgetvp returns the dimension of the viewport (terminal) in viewport coord.
-c (units of viewport coordinates are approx. in cm)
+! qgetvp returns the dimension of the viewport (terminal) in viewport coord.
+! (units of viewport coordinates are approx. in cm)
 
 	call qgetvp(xvmin,yvmin,xvmax,yvmax)
 	write(6,*) xvmin,yvmin,xvmax,yvmax
 
-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-c this page shows the fundamental plotting commands
+! this page shows the fundamental plotting commands
 
-c qstart - qend enclose one plot -- note that qend has to be called,
-c ...otherwise the plot will not be flushed
+! qstart - qend enclose one plot -- note that qend has to be called,
+! ...otherwise the plot will not be flushed
 
 	call qstart
 
-c use qline, qmove, qplot or qpoint for plotting
-c change color(grayscale) with qgray [0-1]
+! use qline, qmove, qplot or qpoint for plotting
+! change color(grayscale) with qgray [0-1]
 
 	call qline(2.,2.,7.,7.)
 	call qplot(7.,3.)
@@ -82,11 +82,11 @@ c change color(grayscale) with qgray [0-1]
 	call qmove(4.,5.)
 	call qplot(6.,7.)
 
-c qworld sets new world (window) coordinates - note that the corners
-c ...of the viewport and window are coincident - if you want to avoid
-c ...distortion, choose the dimensions of the world window and the
-c ...viewport so that that the x/y is the same in both systems
-c ...or you can also call subroutine qrcfy, that adjusts the scale
+! qworld sets new world (window) coordinates - note that the corners
+! ...of the viewport and window are coincident - if you want to avoid
+! ...distortion, choose the dimensions of the world window and the
+! ...viewport so that that the x/y is the same in both systems
+! ...or you can also call subroutine qrcfy, that adjusts the scale
 
 	call qworld(100.,100.,400.,300.)
 	call qgray(0.8)
@@ -95,14 +95,14 @@ c ...or you can also call subroutine qrcfy, that adjusts the scale
 
 	call qend
 
-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-c this page shows how clipping is working
+! this page shows how clipping is working
 
 	call qstart
 
-c qviewp defines a window where clipping is enabled
-c clipping happens by default at the outer edge of the viewport
+! qviewp defines a window where clipping is enabled
+! clipping happens by default at the outer edge of the viewport
 
 	call qworld(100.,100.,300.,300.)
 	call qsetvp(3.,3.,13.,13.)
@@ -196,8 +196,8 @@ c clipping happens by default at the outer edge of the viewport
 
 !-------------------------------------------------------------
 
-c here we plot colorbars - one in shades of gray, and one in color
-c ... for the color we use the call to qhue()
+! here we plot colorbars - one in shades of gray, and one in color
+! ... for the color we use the call to qhue()
 
 	call qstart
 
@@ -219,7 +219,7 @@ c ... for the color we use the call to qhue()
 
 	y = xymin - ddy		!start in y
 
-c	first we do the gray scale ---------------------------------------
+!	first we do the gray scale ---------------------------------------
 
 	xm = xmarg		!start from here in x
 	y = y + 2*dy
@@ -233,7 +233,7 @@ c	first we do the gray scale ---------------------------------------
 
 	call xtick(xm,y-ddy,xm+n*dx,y+ddy,dy/10.,10)
 
-c	now we do the color ----------------------------------------------
+!	now we do the color ----------------------------------------------
 
 	xm = xmarg		!start from here in x
 	y = y + 2*dy
@@ -247,7 +247,7 @@ c	now we do the color ----------------------------------------------
 
 	call xtick(xm,y-ddy,xm+n*dx,y+ddy,dy/10.,10)
 
-c other color composition ---------------------------------------------------
+! other color composition ---------------------------------------------------
 
 	n3 = n/3
 	y = y + 2*dy
@@ -281,7 +281,7 @@ c other color composition ---------------------------------------------------
 
 	call xtick(xm,y-ddy,xm+n*dx,y+ddy,dy/10.,10)
 
-c	hsb ^ 0.5 -------------------------------------------------------
+!	hsb ^ 0.5 -------------------------------------------------------
 
 	xm = xmarg		!start from here in x
 	y = y + 2*dy
@@ -298,7 +298,7 @@ c	hsb ^ 0.5 -------------------------------------------------------
 
 	call xtick(xm,y-ddy,xm+n*dx,y+ddy,dy/10.,10)
 
-c	special Maxwell ----------------------------------------------
+!	special Maxwell ----------------------------------------------
 
 	xm = xmarg		!start from here in x
 	y = y + 2*dy
@@ -328,18 +328,18 @@ c	special Maxwell ----------------------------------------------
 
 	call xtick(xm,y-ddy,xm+n*dx,y+ddy,dy/10.,10)
 
-c	done -----------------------------------------------------------
+!	done -----------------------------------------------------------
 
-c	call qrgb(0.,1.,1.)
-c	x = xm
-c	y = xymax*4./5.
-c	call qrfill(x-ddx,y-ddy,x+ddx,y+ddy)
+!	call qrgb(0.,1.,1.)
+!	x = xm
+!	y = xymax*4./5.
+!	call qrfill(x-ddx,y-ddy,x+ddx,y+ddy)
 
 	call qend
 
-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-c some test for text
+! some test for text
 
         call qstart
 
@@ -349,11 +349,11 @@ c some test for text
         call qfont('Times-Roman')
         call qtext(3.,5.,'This is Times-Roman, 20 pt')
 
-c        call qtxts(12)
-c        call qtext(1.,5.,'Just a test')
-c        call qtext(999.,999.,' and more')
-c        call qtext(999.,6.,' and still more')
-c        call qtext(12.,999.,' and again more')
+!        call qtxts(12)
+!        call qtext(1.,5.,'Just a test')
+!        call qtext(999.,999.,' and more')
+!        call qtext(999.,6.,' and still more')
+!        call qtext(12.,999.,' and again more')
 
         call qtxts(10)
         call qfont('Times-Roman')
@@ -364,9 +364,9 @@ c        call qtext(12.,999.,' and again more')
 
         call qend
 
-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-c call qclose at the end of the session
+! call qclose at the end of the session
 
 	call qclose
 
@@ -374,11 +374,11 @@ c call qclose at the end of the session
 
 	end
 
-c********************************************************
+!********************************************************
 
 	subroutine wheel(fx,n,col1,col2)
 
-c makes color wheel (or part of it)
+! makes color wheel (or part of it)
 
 	implicit none
 
@@ -396,11 +396,11 @@ c makes color wheel (or part of it)
 
 	end
 
-c********************************************************
+!********************************************************
 
 	subroutine xtick(x1,y1,x2,y2,dy,n)
 
-c writes ticks on x axis
+! writes ticks on x axis
 
 	implicit none
 
@@ -427,11 +427,11 @@ c writes ticks on x axis
 
 	end
 
-c********************************************************
+!********************************************************
 
 	subroutine rglin(r1,g1,r2,g2,t,r,g)
 
-c interpolates linearly in Maxwell triangle
+! interpolates linearly in Maxwell triangle
 
 	implicit none
 
@@ -444,11 +444,11 @@ c interpolates linearly in Maxwell triangle
 
 	end
 
-c********************************************************
+!********************************************************
 
 	subroutine max2hsv(r,g,h,s,v)
 
-c Maxwell values to HSV color space
+! Maxwell values to HSV color space
 
 	implicit none
 
@@ -490,7 +490,7 @@ c Maxwell values to HSV color space
 
 	end
 
-c********************************************************
+!********************************************************
 
 
 
