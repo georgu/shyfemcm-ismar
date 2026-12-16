@@ -95,7 +95,7 @@ cleanlinks:
 	@$(FEMBIN)/symlink -remove $(EXELINKS)
 
 cleanexe:
-	-rm -f $(EXES)
+	-rm -f $(EXES) a.out
 
 cleanall: clean
 

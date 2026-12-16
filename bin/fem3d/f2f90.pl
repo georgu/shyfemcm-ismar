@@ -17,6 +17,7 @@ my $line;
 my $conti_lines = 0;
 my $in_conti = 0;
 $::nlines = 0;
+$::errors = 0;
 
 while(<>) {
 
@@ -50,6 +51,10 @@ print "$old_line\n";
 
 print STDERR "$conti_lines continuation lines found\n" if $debug;
 
+if( $::errors ) {
+  die "$::errors errors found... aborting\n";
+}
+
 #------------------------------------------
 
 sub insert_ampersand {
@@ -65,7 +70,10 @@ sub insert_ampersand {
   if( $l > 72 ) {
     my $c73 = substr($line,72,1);
     if( $c73 ne '&' ) {
-      die "line $::nlines too long... cannot insert ampersand: $line\n"
+      print STDERR "line $::nlines too long... cannot insert ampersand:\n";
+      print STDERR "  $line\n";
+      $::errors++;
+      return $line;
     } else {
       return $line;
     }
