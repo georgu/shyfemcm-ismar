@@ -57,6 +57,7 @@
 ! 11.05.2018	ggu	mpi version working also for zeta levels
 ! 16.02.2019	ggu	changed VERS_7_5_60
 ! 11.12.2026	ggu	added output of vertical velocity
+! 13.12.2026	ggu	write debug output with bcheck
 !
 !********************************************************
 
@@ -75,7 +76,7 @@
 
 	implicit none
 
-	logical bdebug
+	logical bdebug,bcheck
 	integer itmout,ierr
 	real href,hzoff
 	integer date,time
@@ -93,6 +94,8 @@
 	integer ifemop
 	logical has_output_d,next_output_d
 
+	integer ng,nn,k
+	real, allocatable :: cg(:,:)
 	integer idtout,itout
 	integer iwvel
 	integer, save :: icall = 0
@@ -101,6 +104,8 @@
 	double precision, save :: da_vert(4)
 	save idtout,itout
 
+	bcheck = .true.
+	bcheck = .false.
 	bdebug = .true.
 	bdebug = .false.
 
@@ -145,6 +150,19 @@
 	  allocate(wprv(nlv,nkn))
 	  call real_vertical(wprv)
 	  call shy_write_scalar_record(id,dtime,17,nlvdi,wprv)
+	  ! after this point debug
+	  ng = nlv_global
+	  nn = nkn_global
+          allocate(cg(ng,nn))
+	  cg = 0.
+          call shympi_l2g_array(wprv,cg)
+	  if( bcheck .and. my_id == 0 ) then
+	    write(690,*) 'new time record: ', dtime,nn,ng
+	    write(690,*) dtime,nn,ng
+	    do k=1,nn
+	      write(690,*) k,cg(:,k)
+	    end do
+	  end if
 	end if
 
 	end

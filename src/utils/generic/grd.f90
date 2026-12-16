@@ -121,6 +121,7 @@
 ! 10.05.2024	ggu	handles isphe given in grd file (FEM-SPHER)
 ! 07.11.2024	ggu	in write_grd_file_with_detail() also write zoom window
 ! 08.03.2025	ggu	in grd_init() make sure that lines are allocated
+! 13.12.2026	ggu	different call in write_grd_file_with_detail()
 !
 !**********************************************************
 
@@ -2347,9 +2348,13 @@
 	subroutine write_grd_file_with_detail(file &
      &			,text,nk,ne,xg,yg,index &
      &			,inext,ieext,intype,ietype &
-     &			,kcext,window)
+     &			,kcext,nc,xc,yc,window)
 
 ! writes grd file with depth information
+!
+! if kcext > 0 then this node is used to compute xc,yc
+! else if nc > 0 then xc,yc from calling routine are used
+! else error
 
 	implicit none
 
@@ -2361,6 +2366,8 @@
 	integer inext(nk),ieext(ne)	!external nodes and element numbers
 	integer intype(nk),ietype(ne)	!node and element type
 	integer kcext			!central node (external number)
+	integer nc			!total number of nodes given
+	real xc(nc),yc(nc)		!coordinate of nodes
 	real window			!window around node (fact)
 
 	integer nout
@@ -2381,29 +2388,48 @@
 ! determine min/max of detail
 !---------------------------------------------------------
 
-	do k=1,nk
-	  if( inext(k) == kcext ) exit
-	end do
-	kc = k
-	if( kc > nk ) then
-	  write(6,*) 'kcext = ',kcext
-	  stop 'error stopwrite_grd_file_with_detail: no such node'
-	end if
+	if( kcext > 0 ) then
 
-	!write(6,*) 'node (ext/int) : ',kcext,kc
-
-	n = 0
-	do ie=1,ne
-	  if( all( index(:,ie) /= kc ) ) cycle
-	  if( n+3 > ndim ) stop 'error stop write_grd_file_with_detail: ndim'
-	  do ii=1,3
-	    n = n + 1
-	    k = index(ii,ie)
-	    kn(n) = k
-	    xn(n) = xg(k)
-	    yn(n) = yg(k)
+	  do k=1,nk
+	    if( inext(k) == kcext ) exit
 	  end do
-	end do
+	  kc = k
+	  if( kc > nk ) then
+	    write(6,*) 'kcext = ',kcext
+	    stop 'error stop write_grd_file_with_detail: no such node'
+	  end if
+
+	  n = 0
+	  do ie=1,ne
+	    if( all( index(:,ie) /= kc ) ) cycle
+	    if( n+3 > ndim ) then
+	      stop 'error stop write_grd_file_with_detail: n+3>ndim'
+	    end if
+	    do ii=1,3
+	      n = n + 1
+	      k = index(ii,ie)
+	      kn(n) = k
+	      xn(n) = xg(k)
+	      yn(n) = yg(k)
+	    end do
+	  end do
+
+	else if( nc > 0 ) then
+
+	  if( nc > ndim ) then
+	    stop 'error stop write_grd_file_with_detail: nc>ndim'
+	  end if
+
+	  n = nc
+	  xn(1:n) = xc
+	  yn(1:n) = yc
+
+	else
+
+	  write(6,*) 'kcext,nc: ',kcext,nc
+	  stop 'error stop write_grd_file_with_detail: kcext&nc==0'
+
+	end if
 
 	xmin = minval(xn(1:n))
 	ymin = minval(yn(1:n))
@@ -2499,7 +2525,7 @@
 
 	integer, save :: n = 0
 	integer, save :: l = 0
-	integer, save :: itype = 0
+	integer, save :: itype = 5
 	real, parameter :: flag = -999.
 	integer nodes(5)
 

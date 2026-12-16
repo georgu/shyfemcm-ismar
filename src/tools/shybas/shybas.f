@@ -81,6 +81,8 @@ c 18.06.2025    ggu     new option -comparebas and routine bascompare_bas()
 c 20.02.2026    ggu     better information for option -quality
 c 23.02.2026    ggu     finished option -quality
 c 19.04.2026    ggu     for info compute distmin,distmax,distaver
+c 13.12.2026    ggu     use bverb to write less
+c 15.12.2026    ggu     new routine bascheck_islands()
 c
 c todo :
 c
@@ -1383,10 +1385,11 @@ c*******************************************************************
 
         subroutine bascheck
 
-c writes statistics on basin
+c does additional chekcs on basin
 
         use evgeom
         use basin
+	use basutil
 
         implicit none
 
@@ -1408,7 +1411,7 @@ c writes statistics on basin
         eps = 1.e-5
 
 c-----------------------------------------------------------------
-c area code
+c check node connectivity
 c-----------------------------------------------------------------
 
 	write(6,*) 'checking basin...'
@@ -1425,14 +1428,20 @@ c-----------------------------------------------------------------
           end do
         end do
 
+	ic = 0
         do k=1,nkn
           if( count(k) .le. 1 ) then
-            write(6,*) 'low count for node ',ipext(k),' : ',count(k)
+	    ic = ic + 1
+	    if( bverb ) then
+              write(6,*) 'low count for node ',ipext(k),' : ',count(k)
+	    end if
           end if
         end do
+	write(6,*) 'total number of nodes connected to just one element: '
+     &			,ic
 
 c-----------------------------------------------------------------
-c angle
+c check angles
 c-----------------------------------------------------------------
 
 	icount = 0
@@ -1450,13 +1459,15 @@ c             write(6,*) k,ii,w,iang
           end do
         end do
 
+	write(6,*) 'checking angles:'
         do i=1,ndim
           ic = icount(i)
           if( ic .gt. 0 ) then
-            write(6,*) 'angle > ',80+10*i,' : ',ic
+            write(6,'(a,i3,a,i8)') '   angle > ',80+10*i,' : ',ic
           end if
         end do
 
+	if( bverb ) then
         do ie=1,nel
           do ii=1,3
             k = nen3v(ii,ie)
@@ -1466,12 +1477,255 @@ c             write(6,*) k,ii,w,iang
             end if
           end do
         end do
+	end if
+
+c-----------------------------------------------------------------
+c check islands
+c-----------------------------------------------------------------
+
+	call bascheck_islands
 
 c-----------------------------------------------------------------
 c end of routine
 c-----------------------------------------------------------------
 
         end
+
+c*******************************************************************
+
+	subroutine bascheck_islands
+
+c checks internal islands of grid
+
+	use basin
+	use evgeom
+	use basutil
+	use clo
+	use mod_geom
+
+	implicit none
+
+	logical bwrite
+	integer k,nb,ni,mv,ie
+	integer nneg,nsmall,nfew
+	integer errors
+	integer kk,kstart,nnodes,nis
+	integer visited(nkn)
+	integer node_list(nkn)
+	real area,area_min
+	real window
+	double precision darea
+	real, save :: areamin = 0.
+	character*80 file,number,header
+
+	call set_geom
+
+	write(6,*) 'checking islands'
+
+!-------------------------------------------------------------
+! compute total area and areamin
+!-------------------------------------------------------------
+
+	darea = 0.
+	do ie=1,nel
+	  darea = darea + ev(10,ie)
+	end do
+	darea = 12. * darea
+
+	write(6,*) 'total/average area: ',darea,darea/nel
+	areamin = darea/nel/100.
+	area_min = darea
+	write(6,*) 'using areamin = ',areamin
+
+!-------------------------------------------------------------
+! check kantv
+!-------------------------------------------------------------
+
+	nb = 0
+	ni = 0
+	errors = 0
+
+	do k=1,nkn
+	  if( kantv(1,k) /= 0 .and. kantv(2,k) /= 0 ) then
+	    !if( bverb ) write(6,*) k,kantv(:,k)
+	    nb = nb + 1
+	    mv = maxval(kantv(:,k))
+	    if( mv > nkn ) then
+	      write(6,*) 'node number out of bounds: ',mv,nkn
+	      write(6,*) 'kantv: ',kantv(:,k)
+	      stop 'error stop bascheck_islands: internal error (1)'
+	    end if
+	  else if( kantv(1,k) == 0 .and. kantv(2,k) == 0 ) then
+	    ni = ni + 1
+	  else
+	    write(6,*) 'problems: ',k,kantv(:,k)
+	    errors = errors + 1
+	  end if
+	end do
+	    
+	write(6,*) 'total boundary nodes found: ',nb,' / ',nkn
+	if( nb + ni /= nkn ) then
+	  write(6,*) nb,ni,nb+ni,nkn
+	  stop 'error stop bascheck_islands: internal error (2)'
+	end if
+	write(6,*) 'total errors in kantv found: ',errors
+	if( errors > 0 ) then
+	  stop 'error stop bascheck_islands: internal error (3)'
+	end if
+
+!-------------------------------------------------------------
+! look for islands and check for area
+!-------------------------------------------------------------
+
+	visited = 0
+	node_list = 0
+	nis = 0
+	nneg = 0
+	nsmall = 0
+	nfew = 0
+
+	header = '                                  island' //
+     &				'       nodes' //
+     &				'         area'
+	write(6,'(a)') header
+
+	do k=1,nkn
+	  if( visited(k) /= 0 ) cycle
+	  visited(k) = 1
+	  if( kantv(2,k) == 0 ) cycle
+	  nnodes = 0
+	  node_list = 0
+	  kk = k
+	  kstart = kk
+	  visited(kk) = 1
+	  do
+	    nnodes = nnodes + 1
+	    node_list(nnodes) = kk
+	    visited(kk) = 1
+	    kk = kantv(2,kk)
+	    if( kk == kstart ) exit
+	  end do 
+	  nis = nis + 1
+	  call compute_area_from_nodelist(nnodes,node_list,area)
+
+	  if( bverb ) write(6,*) nis,nnodes,area
+	  
+	  if( area < 0 .and. abs(area) >= darea ) then
+	    write(6,*) 'outer boundary found:      ',nis,nnodes,area
+	    bwrite = .false.
+	  else if( area <= 0 ) then
+	    nneg = nneg + 1
+	    write(6,*) 'island with area<=0 found: ',nis,nnodes,area
+	    bwrite = .true.
+	  else if( nnodes <= 3 ) then
+	    nfew = nfew + 1
+	    write(6,*) '3-node island found:       ',nis,nnodes,area
+	    bwrite = .true.
+	  else if( areamin > 0 .and. area < areamin ) then
+	    nsmall = nsmall + 1
+	    write(6,*) 'small area island found:   ',nis,nnodes,area
+	    bwrite = .true.
+	  else
+	    area_min = min(area_min,area)
+	    bwrite = .false.
+	  end if
+
+	  if( bwrite ) then
+	    window = 10.
+	    write(number,'(i0)') nis
+	    file = 'error_'//trim(number)//'.grd'
+	    !write(6,*) 'writing island |',trim(number),'|'
+	    !write(6,*) 'writing file ',trim(file)
+	    call write_zoom_grid(file,nnodes,node_list,window)
+	  end if
+	end do
+
+!-------------------------------------------------------------
+! final message
+!-------------------------------------------------------------
+
+	write(6,*) 'a total of ',nis,' islands found'
+	write(6,*) 'minimum area of normal islands found: ',area_min
+
+	if( nfew > 0 ) then
+	  write(6,*) nfew,' 3-node islands found'
+	end if
+
+	if( nsmall > 0 ) then
+	  write(6,*) nsmall,' small area islands found'
+	end if
+
+	if( nneg > 0 ) then	!if >1 then error boundary
+	  write(6,*) nneg,' islands with area <= 0 found'
+	  stop 'error stop bascheck_islands: island_area<=0'
+	end if
+
+!-------------------------------------------------------------
+! end of routine
+!-------------------------------------------------------------
+
+	end
+
+c*******************************************************************
+
+	subroutine write_zoom_grid(file,n,nlist,window)
+
+	use basin
+
+	implicit none
+
+	character*(*) file
+	integer n
+	integer nlist(n)
+	real window
+
+	integer nc,kcext,i,k
+	real xc(n),yc(n)
+	character*80 text
+
+	kcext = 0
+	nc = n
+	text = 'zoom on small or negative earea islands'
+
+	do i=1,nc
+	  k = nlist(i)
+	  xc(i) = xgv(k)
+	  yc(i) = ygv(k)
+	end do
+
+        call write_grd_file_with_detail(file !&
+     &                  ,text,nkn,nel,xgv,ygv,nen3v !&
+     &                  ,ipv,ipev,iarnv,iarv !&
+     &                  ,kcext,nc,xc,yc,window)
+
+	end
+
+c*******************************************************************
+
+	subroutine compute_area_from_nodelist(n,nlist,area)
+
+	use basin
+
+	implicit none
+
+	integer n
+	integer nlist(n)
+	real area
+
+	integer i,k
+	real x(n),y(n)
+
+	real areapoly
+
+	do i=1,n
+	  k = nlist(i)
+	  x(i) = xgv(k)
+	  y(i) = ygv(k)
+	end do
+
+	area = areapoly(n,x,y)
+
+	end
 
 c*******************************************************************
 

@@ -50,6 +50,7 @@
 ! 23.11.2024    ggu     ignore errors in connectivity
 ! 30.11.2024    ggu     renamed check_color() to check_part_color()
 ! 22.04.2026    ggu     documentation integrated
+! 13.12.2026    ggu     different call to write_grd_file_with_detail()
 !
 !****************************************************************
 
@@ -940,6 +941,7 @@
 	integer ieext(nel)
 	integer k,ie,ii,ic,n3c
 	integer nc,ncmin,ncmax
+	real x,y
 	real window
 	integer icc(3)
 	character*80 grdfile
@@ -949,6 +951,9 @@
 
 	bdetail = kext > 0
 	window = 10.
+	nc = 0
+	x = 0.
+	y = 0.
 
 !---------------------------------------------------------------
 ! prepare arrays
@@ -983,7 +988,7 @@
 	  call grd_name_part1('part_error1',kext,grdfile)
 	  write(6,*) 'writing to file ',trim(grdfile)
           call write_grd_file_with_detail(grdfile,text,nkn,nel,xgv,ygv &
-     &                ,nen3v,inext,ieext,icolor,iecolor1,kext,window)
+     &                ,nen3v,inext,ieext,icolor,iecolor1,kext,nc,x,y,window)
 	else
 	  grdfile = 'part_error1.grd'
 	  write(6,*) 'writing to file ',trim(grdfile)
@@ -996,7 +1001,7 @@
 	  call grd_name_part1('part_error2',kext,grdfile)
 	  write(6,*) 'writing to file ',trim(grdfile)
           call write_grd_file_with_detail(grdfile,text,nkn,nel,xgv,ygv &
-     &                ,nen3v,inext,ieext,icolor,iecolor2,kext,window)
+     &                ,nen3v,inext,ieext,icolor,iecolor2,kext,nc,x,y,window)
 	else
 	  grdfile = 'part_error2.grd'
 	  write(6,*) 'writing to file ',trim(grdfile)
@@ -1028,7 +1033,7 @@
 	  end do
 	  if( bdetail ) then
             call write_grd_file_with_detail(grdfile,text,nkn,nel,xgv,ygv &
-     &                ,nen3v,inext,ieext,icolor,iecolor1,kext,window)
+     &                ,nen3v,inext,ieext,icolor,iecolor1,kext,nc,x,y,window)
 	  else
             call write_grd_file(grdfile,text,nkn,nel,xgv,ygv &
      &                ,nen3v,inext,ieext,icolor,iecolor1)

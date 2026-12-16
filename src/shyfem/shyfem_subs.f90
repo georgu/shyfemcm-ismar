@@ -191,6 +191,7 @@
 ! 09.03.2025    ggu	write compiler profile
 ! 10.03.2025    ggu	write local commit
 ! 28.04.2026    ggu	insert more timing calls
+! 13.12.2026    ggu	prepared for netcdf support (bnc)
 !
 !*****************************************************************
 !
@@ -847,6 +848,7 @@
 
         character*(*) strfile
         logical bmpidebug,bltrace
+	logical bnc
 
         character*80 version
         character*80 scompiler
@@ -899,6 +901,9 @@
 	call compiler_profile(scprofile)
 	call get_shyfem_local_commit(lcommit)
 
+	bnc = .false.
+	!call has_nc_support(bnc)
+
 	if( shympi_is_master() ) then
          call shyfem_set_short_copyright(bquiet)
          if( .not. bsilent ) then
@@ -909,6 +914,11 @@
 	    write(6,*) 'compiled with parallel support: OMP'
 	  else
 	    write(6,*) 'compiled with parallel support: NONE'
+	  end if
+	  if( bnc ) then
+	    !write(6,*) 'compiled with netcdf support: TRUE'
+	  else
+	    !write(6,*) 'compiled with netcdf support: NONE'
 	  end if
 	  write(6,*) 'matrix solver: ',trim(solver_type)
 	  write(6,*) 'compiler: ',trim(scompiler)

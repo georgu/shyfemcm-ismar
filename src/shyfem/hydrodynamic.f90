@@ -282,8 +282,9 @@
 ! 28.04.2026    ggu     insert more timing calls
 ! 04.06.2026    ggu     insert code to avoid divide by 0 (eps7)
 ! 05.11.2026    ggu     new routine drywet_test_encryption() - not yet active
-! 11.12.2026    lrp     new routine real_velocity
+! 11.12.2026    lrp     new routine real_velocity()
 ! 12.12.2026    ggu     debugging with batop - check need for exchange
+! 13.12.2026    ggu     loop over nkn_inner in real_velocity() to avoid atop==0
 !
 !******************************************************************
 
@@ -1869,7 +1870,7 @@
 	logical debug,batop
 	integer k,ie,ii,kk,l,lmax,lmin,ie_mpi
 	integer ilevel,jlevel
-	integer iu
+	integer iu,nkn_mpi
 	real aj,wbot,atop,jump
 	real b,c
 	real dzdx,dzdy,ul,vl
@@ -1878,6 +1879,8 @@
 	real, allocatable :: wprv_aux(:,:)
 	real, allocatable :: va(:,:)
 	real, allocatable :: vj(:,:)
+
+	logical is_zeta_bound
 
 ! 2d -> nothing to be done
 
@@ -1948,8 +1951,8 @@
 	end do
 
 !	this should be revised - maybe no need for exchanging here (batop)
-        call shympi_exchange_3d_node(va)
-        call shympi_exchange_3d_node(vj)
+        !call shympi_exchange_3d_node(va)
+        !call shympi_exchange_3d_node(vj)
 
 	if( shympi_partition_on_elements() ) then
           !call shympi_comment('shympi_elem: exchange vf,va')
@@ -1962,7 +1965,9 @@
 !	------------------------------------------------------
 
 	iu = 666+my_id
-	do k=1,nkn
+	nkn_mpi = nkn_inner
+
+	do k=1,nkn_mpi
 	  lmax = ilhkv(k)
 	  lmin = jlhkv(k)
 	  if( debug ) then
@@ -1976,10 +1981,12 @@
 	    atop = va(l,k)
 	    jump = vj(l,k)
 	    dvdt = (hlknv-hlkov)/dt
-	    if( atop .gt. 0. ) then
+	    !if( atop .gt. 0. ) then
+	    if( .true. ) then
 	      wprv_aux(l-1,k) = wprv_aux(l-1,k) + dvdt + jump/atop
 	    else
 	      if( batop ) write(iu,*) 'atop error: ',k,l,lmax,atop
+		stop 'error stop atop'
 	    end if
 	    hlkov = hlkov - hdkov(l,k)		!interface depth (nodal)
 	    hlknv = hlknv - hdknv(l,k)
@@ -1991,7 +1998,12 @@
 	  end do
 	end do
 
-	deallocate(va,vj)
+	do k=1,nkn
+          !if( is_external_boundary(k) ) then	!bug fix 10.03.2010
+          if( is_zeta_bound(k) ) then
+	    wprv_aux(:,k) = 0.
+          end if
+	end do
 
         do l=1,nlv
           wprv(l,:)=0.5*(wprv_aux(l,:)+wprv_aux(l-1,:))
@@ -1999,7 +2011,7 @@
 
         call shympi_exchange_3d_node(wprv)
 
-	deallocate(wprv_aux)
+	deallocate(va,vj,wprv_aux)
 
 	end
 
